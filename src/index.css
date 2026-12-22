@@ -1,0 +1,63 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/newsreader';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/jetbrains-mono';
+
+@theme inline {
+  --color-bg: var(--bg); --color-card: var(--card); --color-sunk: var(--sunk); --color-ink: var(--ink); --color-soft: var(--soft);
+  --color-line: var(--line); --color-clay: var(--clay); --color-clayink: var(--clayink); --color-wash: var(--wash);
+  --color-good: var(--good); --color-goodwash: var(--goodwash); --color-bad: var(--bad); --color-badwash: var(--badwash); --color-gold: var(--gold);
+  --font-display: 'Newsreader Variable', Georgia, serif;
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, monospace;
+}
+:root {
+  color-scheme: light;
+  --bg: #faf7f0; --card: #fffefb; --sunk: #f1ecdf; --ink: #211e1a; --soft: #655e53; --line: #e0d8c7;
+  --clay: #a3482a; --clayink: #fffaf5; --wash: #f8e6db; --good: #41672f; --goodwash: #e7efdc; --bad: #a3323a; --badwash: #f8e2e0; --gold: #a87112;
+  --sea: #2f6f7d; --sea2: #3d8290; --sea3: #5a9ba5; --land: #ecdfb9; --land2: #dccb9b; --landmark-shade: rgb(60 35 10 / .2);
+}
+:root[data-look='dark'] {
+  color-scheme: dark;
+  --bg: #1b1916; --card: #26231f; --sunk: #13110f; --ink: #f2ede3; --soft: #b3a999; --line: #3d3830;
+  --clay: #e58a64; --clayink: #24110a; --wash: #43291f; --good: #a5cb8a; --goodwash: #27331f; --bad: #f0938f; --badwash: #42211f; --gold: #e3b256;
+  --sea: #14363f; --sea2: #1b434d; --sea3: #26545f; --land: #7f7757; --land2: #6b6447; --landmark-shade: rgb(0 0 0 / .3);
+}
+@layer base {
+  html, body, #root { height: 100% }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.55; overflow-x: clip }
+  * { min-width: 0; border-color: var(--line) }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 500; line-height: 1.12; letter-spacing: -.01em; text-wrap: balance }
+  h1 { font-size: clamp(2rem, 4vw, 2.75rem) } h2 { font-size: 1.6rem } h3 { font-size: 1.2rem }
+  p { text-wrap: pretty }
+  button { cursor: pointer; text-align: inherit } button:disabled { cursor: not-allowed }
+  :focus-visible { outline: 3px solid var(--clay); outline-offset: 2px; border-radius: 6px }
+  code, pre, kbd { font-family: var(--font-mono); font-size: .9em }
+  code { overflow-wrap: anywhere }
+  a.link { color: var(--clay); text-decoration: underline; text-underline-offset: 3px }
+}
+@layer components {
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .5rem 1.15rem; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-weight: 600; transition: transform .12s, background .15s, border-color .15s }
+  .btn:hover:not(:disabled) { border-color: var(--soft) } .btn:active:not(:disabled) { transform: translateY(1px) }
+  .btn:disabled { opacity: .5 }
+  .btn.main { background: var(--clay); border-color: var(--clay); color: var(--clayink) } .btn.main:hover:not(:disabled) { background: color-mix(in oklab, var(--clay) 88%, var(--ink)) }
+  .btn.quiet { background: none; border-color: transparent; color: var(--soft) } .btn.quiet:hover { background: var(--sunk); color: var(--ink) }
+  .btn.small { min-height: 36px; padding: .25rem .75rem; font-size: .9rem; border-radius: 10px }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 1.25rem }
+  .field { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: .6rem .8rem; font-size: 16px }
+  .chip { flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: .35rem; border-radius: 99px; padding: .15rem .65rem; background: var(--sunk); font-size: .85rem; font-weight: 500 }
+  .choice { display: block; width: 100%; padding: .8rem 1rem; border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); transition: border-color .15s, background .15s }
+  .choice:hover:not(:disabled) { border-color: var(--clay) } .choice[data-on='true'] { border-color: var(--clay); background: var(--wash) }
+  .choice[data-mark='good'] { border-color: var(--good); background: var(--goodwash) } .choice[data-mark='bad'] { border-color: var(--bad); background: var(--badwash) }
+  .term { background: #1a1815; color: #efe8da; border-radius: 16px; font-family: var(--font-mono); font-size: 14px; line-height: 1.6; overflow: hidden; border: 1px solid #38332b }
+  .term input { background: none; outline: none; color: inherit; font: inherit; font-size: 16px; caret-color: #f0a27e }
+  .page { max-width: 1120px; margin-inline: auto; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 2.5rem) 6rem }
+}
+.cm-editor { font-size: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); height: 100% } .cm-editor .cm-scroller { font-family: var(--font-mono) }
+.cm-editor .cm-gutters { background: var(--sunk); color: var(--soft); border: 0 } .cm-editor .cm-activeLine, .cm-editor .cm-activeLineGutter { background: color-mix(in oklab, var(--wash) 55%, transparent) } .cm-editor .cm-cursor { border-color: var(--ink) }
+.cm-editor .cm-scroller .cm-selectionLayer .cm-selectionBackground { background: color-mix(in oklab, var(--sea3) 45%, var(--card)) !important }
+@keyframes bob { 50% { transform: translateY(-4px) } } .bob { animation: bob 3s ease-in-out infinite; transform-box: fill-box }
+@keyframes drift { 50% { transform: translateX(10px) } } .drift { animation: drift 9s ease-in-out infinite }
+@keyframes shake { 20%, 60% { transform: translateX(-6px) } 40%, 80% { transform: translateX(6px) } } .shake { animation: shake .4s }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important } }
+:root[data-calm] *, :root[data-calm] ::before { animation: none !important; transition: none !important }
