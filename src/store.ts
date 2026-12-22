@@ -45,7 +45,7 @@ function plan(p: Progress) {
   if (p.quests[key]) return
   const left = (id: string) => { const r = regionById(id)!; return regionState(p, r) !== 'locked' && r.stops.some((s) => !p.activities[s.id]) }
   const village = regionById('village')!
-  p.quests[key] = P.questsFor(P.today(), (q) => q.id === 'lesson' ? LESSON_IDS.some((l) => !p.activities[l]) : q.id === 'mission' ? left('terminal') || left('fortress') : q.id === 'prompt' ? left('arena') : q.id === 'review' ? P.dueCards(p).length >= 3 : village.stops.some((s, i) => stopOpen(p, village, i) && !p.activities[s.id]) || left('terminal') || left('fortress') || left('arena')).map((q) => q.id)
+  p.quests[key] = P.questsFor(P.today(), (q) => q.id === 'lesson' ? LESSON_IDS.some((l) => !p.activities[l]) : q.id === 'mission' ? left('terminal') || left('builder') || left('fortress') : q.id === 'prompt' ? left('arena') : q.id === 'review' ? P.dueCards(p).length >= 3 : village.stops.some((s, i) => stopOpen(p, village, i) && !p.activities[s.id]) || left('terminal') || left('builder') || left('fortress') || left('arena')).map((q) => q.id)
 }
 
 /** The single way to change progress. Pays quests and badges, saves, then tells the screen. */

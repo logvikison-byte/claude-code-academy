@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
-import { BookOpen, Check, Crown, Flame, Gamepad2, GitBranch, Hammer, Lock, MessageSquareText, RotateCcw, Swords, Target, Terminal } from 'lucide-react'
+import { BookOpen, Bug, Check, Crown, Flame, Gamepad2, GitBranch, Hammer, Lock, MessageSquareText, RotateCcw, Search, Swords, Target, Terminal } from 'lucide-react'
 import type { Kind, Region } from '../content/world'
-import { LESSON_IDS, nextStop, regionById, REGIONS, regionState, SKILLS, stopOpen } from '../content/world'
+import { nextStop, regionById, REGIONS, regionState, SKILLS, stopOpen } from '../content/world'
 import { LESSONS } from '../content/village'
+import { BUILDER_LESSONS } from '../content/builder'
 import { dueCards, levelOf, levelStart, streak, titleOf, today, weakConcepts } from '../engine/progress'
 import { change, todaysQuests, useProgress } from '../store'
 import { go } from '../router'
@@ -12,7 +13,7 @@ import { LandmarkIcon } from '../components/Landmarks'
 import { STATE_LABEL, Vista, WorldMap } from '../components/WorldMap'
 import { Bar, Head, Stars } from '../components/ui'
 
-export const KIND: Record<Kind, [string, typeof BookOpen]> = { lesson: ['Lesson', BookOpen], mission: ['Mission', Terminal], quest: ['Quest', GitBranch], prompt: ['Prompt battle', MessageSquareText], game: ['Mini-game', Gamepad2], project: ['Project', Hammer], boss: ['Boss', Swords] }
+export const KIND: Record<Kind, [string, typeof BookOpen]> = { lesson: ['Lesson', BookOpen], mission: ['Mission', Terminal], quest: ['Quest', GitBranch], prompt: ['Prompt battle', MessageSquareText], game: ['Mini-game', Gamepad2], case: ['Investigation', Search], bug: ['Bug hunt', Bug], project: ['Project', Hammer], boss: ['Boss', Swords] }
 
 export function Welcome() {
   const p = useProgress(), [name, setName] = useState('')
@@ -64,12 +65,12 @@ export function RegionPage({ id }: { id: string }) {
     <aside className="card h-fit lg:order-2"><div className="flex justify-center rounded-xl py-3" style={{ background: 'var(--land)' }}><LandmarkIcon id={r.id} size={170} /></div>{r.stops.length > 0 && <><p className="mt-4 mb-2 font-semibold">{n} of {r.stops.length} complete</p><Bar label="Region progress" value={n / r.stops.length} color={r.color} /></>}{s === 'complete' && id === 'village' && <button className="btn main mt-4 w-full" onClick={() => go('certificate')}><Crown size={18} />See your certificate</button>}{r.stops.length > 0 && r.planned && <p className="mt-4 text-sm text-soft">Still to come: {r.planned.join(', ').toLowerCase()}.</p>}</aside></div></div>
 }
 
-const LEVELS: [string, string, string][] = [['Level A: Absolute beginner', 'Ready', 'What Claude Code is, installing, the interface, sessions and permissions.'], ['Level B: Terminal and commands', 'Missions ready, lessons planned', 'Moving, creating, searching, and running projects.'], ['Level C: Mastering Claude Code', 'Prompt battles ready, lessons planned', 'Planning, debugging, tests, long conversations.'], ['Level D: Advanced features', 'Planned', 'CLAUDE.md, Skills, subagents, hooks, MCP, plugins, automation.'], ['Level E: Git and GitHub', 'Quests ready, lessons planned', 'Commits, branches, pull requests, conflicts, Actions.']]
+const LEVELS: [string, string, string][] = [['Level A: Absolute beginner', 'Ready', 'What Claude Code is, installing, the interface, sessions and permissions.'], ['Level B: Terminal and commands', 'Missions ready, lessons planned', 'Moving, creating, searching, and running projects.'], ['Level C: Mastering Claude Code', 'Prompt battles and Project Builder ready', 'Clear requests, reading code, debugging, tests, building features.'], ['Level D: Advanced features', 'Planned', 'CLAUDE.md, Skills, subagents, hooks, MCP, plugins, automation.'], ['Level E: Git and GitHub', 'Quests ready, lessons planned', 'Commits, branches, pull requests, conflicts, Actions.']]
 export function Curriculum() {
-  const p = useProgress(), v = regionById('village')!
+  const p = useProgress()
   return <div className="page"><Head title="Curriculum">Every lesson has something to do and ends with a check. Each links to the official documentation it is based on.</Head>
-    <h2 className="mb-3">Level A lessons</h2><ol className="divide-y rounded-2xl border bg-card">{LESSONS.map((l) => { const i = v.stops.findIndex((s) => s.id === l.id), open = stopOpen(p, v, i), a = p.activities[l.id]; return <li key={l.id}><button disabled={!open} onClick={() => go('lesson-' + l.id)} className="flex w-full items-center gap-4 px-4 py-3.5 enabled:hover:bg-sunk disabled:text-soft"><span className="flex-1"><b className="block">{LESSON_IDS.indexOf(l.id) + 1}. {l.title}</b><span className="text-[15px] text-soft">{l.intro}</span></span>{a ? <Stars n={a.stars} /> : open ? <span className="text-sm font-semibold text-clay">Start</span> : <Lock size={17} aria-label="Locked" />}</button></li> })}</ol>
-    <h2 className="mt-10 mb-3">The full path</h2><div className="overflow-hidden rounded-2xl border bg-card"><dl className="divide-y">{LEVELS.map(([a, b, c]) => <div key={a} className="grid gap-x-4 px-4 py-3 sm:grid-cols-[1fr_1.4fr_auto]"><dt className="font-semibold">{a}</dt><dd className="text-soft">{c}</dd><dd className="text-sm">{b}</dd></div>)}</dl></div></div>
+    {([['Level A: Beginner Village', LESSONS, regionById('village')!], ['Level C: Project Builder', BUILDER_LESSONS, regionById('builder')!]] as const).map(([name, list, v]) => <section key={name} className="mb-10"><h2 className="mb-3">{name}</h2><ol className="divide-y rounded-2xl border bg-card">{list.map((l, k) => { const i = v.stops.findIndex((s) => s.id === l.id), open = stopOpen(p, v, i), a = p.activities[l.id]; return <li key={l.id}><button disabled={!open} onClick={() => go('lesson-' + l.id)} className="flex w-full items-center gap-4 px-4 py-3.5 enabled:hover:bg-sunk disabled:text-soft"><span className="flex-1"><b className="block">{k + 1}. {l.title}</b><span className="text-[15px] text-soft">{l.intro}</span></span>{a ? <Stars n={a.stars} /> : open ? <span className="text-sm font-semibold text-clay">Start</span> : <Lock size={17} aria-label="Locked" />}</button></li> })}</ol></section>)}
+    <h2 className="mb-3">The full path</h2><div className="overflow-hidden rounded-2xl border bg-card"><dl className="divide-y">{LEVELS.map(([a, b, c]) => <div key={a} className="grid gap-x-4 px-4 py-3 sm:grid-cols-[1fr_1.4fr_auto]"><dt className="font-semibold">{a}</dt><dd className="text-soft">{c}</dd><dd className="text-sm">{b}</dd></div>)}</dl></div></div>
 }
 
 export function Skills() {

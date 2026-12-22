@@ -9,23 +9,29 @@ import { Curriculum, Home, NotFound, RegionPage, Welcome, World } from './pages/
 import { LessonPage, ReviewPage } from './pages/Learn'
 import { GamesPage, Gate, GithubPage, MissionPage, PatrolPage, PromptBattle, PromptsPage, TerminalPage } from './pages/Play'
 import { BossPage, ProjectPage, WebsiteMission } from './pages/Village'
+import { BugPage, DetectivePage, KitPage, LabPage, TanglePage } from './pages/Builder'
 import { Explorer, Repos } from './pages/Library'
 import { AchievementsPage, Certificate, Preferences, ProgressPage, TutorChat, TutorPage } from './pages/Me'
 
 const NAV: [string, string, typeof HomeIcon][][] = [
   [['home', 'Home', HomeIcon], ['world', 'Learning world', Map], ['curriculum', 'Curriculum', BookOpen]],
-  [['games', 'Game center', Gamepad2], ['terminal', 'Terminal', Terminal], ['prompts', 'Prompt arena', MessageSquareText], ['github', 'GitHub academy', GitBranch], ['project-page', 'Project lab', Hammer]],
+  [['games', 'Game center', Gamepad2], ['terminal', 'Terminal', Terminal], ['prompts', 'Prompt arena', MessageSquareText], ['github', 'GitHub academy', GitBranch], ['lab', 'Project lab', Hammer]],
   [['explorer', 'Repository explorer', FolderTree], ['library', 'Repository library', BookMarked], ['tutor', 'Tutor', GraduationCap]],
   [['achievements', 'Achievements', Award], ['progress', 'My progress', BarChart3], ['preferences', 'Settings', Settings]],
 ]
-const parentOf = (r: string) => (/^(region|lesson|certificate)/.test(r) ? 'world' : /^term-/.test(r) ? 'terminal' : /^git-/.test(r) ? 'github' : /^pb-/.test(r) ? 'prompts' : /^(patrol|mission|boss)/.test(r) ? 'games' : r)
+const parentOf = (r: string) => (/^(region|lesson|certificate)/.test(r) ? 'world' : /^term-/.test(r) ? 'terminal' : /^git-/.test(r) ? 'github' : /^pb-/.test(r) ? 'prompts' : /^project-/.test(r) ? 'lab' : /^(patrol|mission|boss|detect|bug)/.test(r) ? 'games' : r)
 
 function Page({ r }: { r: string }) {
   if (r.startsWith('region-')) return <RegionPage id={r.slice(7)} />
   if (r.startsWith('lesson-')) return <LessonPage id={r.slice(7)} />
   if (/^(term|git)-\d$/.test(r)) return <Gate id={r}><MissionPage id={r} /></Gate>
   if (/^pb-\d$/.test(r)) return <Gate id={r}><PromptBattle id={r} /></Gate>
+  if (/^detect-[12]$/.test(r)) return <Gate id={r}><DetectivePage id={r} /></Gate>
+  if (/^bug-[1-3]$/.test(r)) return <Gate id={r}><BugPage id={r} /></Gate>
   switch (r) {
+    case 'lab': return <LabPage />
+    case 'project-calc': case 'project-tasks': return <Gate id={r}><KitPage id={r} /></Gate>
+    case 'boss-tangle': return <Gate id={r}><TanglePage /></Gate>
     case 'home': return <Home />
     case 'world': return <World />
     case 'curriculum': return <Curriculum />

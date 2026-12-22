@@ -1,9 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import { tags as t } from '@lezer/highlight'
-import { basicSetup, EditorView } from 'codemirror'
-import { html } from '@codemirror/lang-html'
 import { Check, Circle, Copy, Heart } from 'lucide-react'
 import { BOSS_SPEC, WEBSITE_SPEC } from '../content/prompts'
 import { PATROL } from '../content/patrol'
@@ -14,12 +10,10 @@ import { CHECKS, STARTER } from '../engine/project'
 import { change, complete, getProgress, sfx, useProgress } from '../store'
 import { go } from '../router'
 import { TerminalView } from '../components/TerminalView'
+import { HtmlEditor } from '../components/HtmlEditor'
 import { Marks } from '../components/PromptPad'
 import { Bar, Head, Sim, useTick, Win } from '../components/ui'
 import { Judge, judged } from './Play'
-
-// Uses the theme's own colours, so code stays readable in light and dark
-const editorColors = HighlightStyle.define([{ tag: [t.tagName, t.keyword], color: 'var(--clay)' }, { tag: [t.string, t.attributeValue], color: 'var(--good)' }, { tag: [t.attributeName, t.propertyName, t.number, t.color, t.unit, t.atom], color: 'var(--ink)' }, { tag: [t.comment, t.meta, t.angleBracket, t.documentMeta, t.processingInstruction], color: 'var(--soft)' }])
 
 /* ---------- Story mission ---------- */
 type Fix = 'broken' | 'good' | 'wild' | 'hidden'
@@ -60,8 +54,7 @@ export function WebsiteMission() {
 
 /* ---------- First project ---------- */
 export function ProjectPage() {
-  const p = useProgress(), KEY = 'project-page', [code, setCode] = useState(p.drafts[KEY] ?? STARTER), host = useRef<HTMLDivElement>(null), view = useRef<EditorView>(null), [copied, setCopied] = useState(-1), [won, setWon] = useState<{ stars: number; gain: number } | null>(null), [why, setWhy] = useState('')
-  useEffect(() => { const v = new EditorView({ doc: getProgress().drafts[KEY] ?? STARTER, parent: host.current!, extensions: [basicSetup, html(), syntaxHighlighting(editorColors), EditorView.lineWrapping, EditorView.contentAttributes.of({ 'aria-label': 'HTML editor' }), EditorView.updateListener.of((u) => { if (u.docChanged) setCode(u.state.doc.toString()) })] }); view.current = v; return () => v.destroy() }, [])
+  const p = useProgress(), KEY = 'project-page', [code, setCode] = useState(p.drafts[KEY] ?? STARTER), replace = useRef<(text: string) => void>(() => {}), [copied, setCopied] = useState(-1), [won, setWon] = useState<{ stars: number; gain: number } | null>(null), [why, setWhy] = useState('')
   useEffect(() => { const t = setTimeout(() => { if (code !== (getProgress().drafts[KEY] ?? STARTER)) change((x) => { x.drafts[KEY] = code.slice(0, 40000) }) }, 700); return () => clearTimeout(t) }, [code])
   const [done, setDone] = useState<string[]>([])
   const results = useMemo(() => { const d = new DOMParser().parseFromString(code, 'text/html'); return CHECKS.map((c) => c.test(d, code)) }, [code]), all = results.every(Boolean), n = results.filter(Boolean).length
@@ -69,8 +62,8 @@ export function ProjectPage() {
   const copy = async (i: number) => { try { await navigator.clipboard.writeText(CHECKS[i].prompt); setCopied(i); setTimeout(() => setCopied(-1), 1500) } catch { setCopied(-1) } }
   return <div className="page !max-w-7xl"><Head title="Build your first web page" back={{ to: 'region-village', label: 'Beginner Village' }}>A real page about you or anything you like. Type in the editor and watch the preview. This is real HTML, the language of every web page.</Head>
     {won && <div className="mb-8"><Win title="You made a web page" stars={won.stars} gain={won.gain} actions={<button className="btn main" onClick={() => go('boss-golem')}>Next: face the Vague Golem</button>}><p>To keep it, copy the code into a file called index.html on your computer and double-click the file. It will open in your browser.</p><p className="mt-3">Then try it the Claude Code way: make a folder, type <code>claude</code> inside it, and use the prompts on this page.</p></Win></div>}
-    <div className="grid gap-5 lg:grid-cols-2"><div ref={host} className="h-[430px]" /><iframe title="Preview of your page" sandbox="" srcDoc={code} className="h-[430px] w-full rounded-xl border bg-white" /></div>
-    <p className="mt-2 text-sm text-soft">Saved automatically. To leave the editor with the keyboard, press Esc and then Tab. <button className="text-clay underline" onClick={() => { const v = view.current!; v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: STARTER } }) }}>Start again from the beginning</button> (Ctrl+Z in the editor brings your work back)</p>
+    <div className="grid gap-5 lg:grid-cols-2"><HtmlEditor initial={getProgress().drafts[KEY] ?? STARTER} onChange={setCode} onReady={(f) => { replace.current = f }} /><iframe title="Preview of your page" sandbox="" srcDoc={code} className="h-[430px] w-full rounded-xl border bg-white" /></div>
+    <p className="mt-2 text-sm text-soft">Saved automatically. To leave the editor with the keyboard, press Esc and then Tab. <button className="text-clay underline" onClick={() => replace.current(STARTER)}>Start again from the beginning</button> (Ctrl+Z in the editor brings your work back)</p>
     <div className="mt-8 grid gap-6 lg:grid-cols-[1.5fr_1fr]"><section><h2 className="mb-3">Six things to add</h2><ol className="space-y-2">{CHECKS.map((c, i) => <li key={c.name} className={`rounded-xl border p-3 ${results[i] ? 'bg-goodwash' : 'bg-card'}`}><b className="flex items-center gap-2">{results[i] ? <Check size={18} className="text-good" /> : <Circle size={18} className="text-line" />}{c.name}<span className="sr-only">{results[i] ? '(done)' : '(to do)'}</span></b><p className="mt-1 text-[15px]">{c.how}</p><details className="mt-1 text-[15px]"><summary className="cursor-pointer text-clay">How would I ask Claude Code?</summary><div className="mt-2 flex items-start gap-2 rounded-lg bg-sunk p-2"><p className="flex-1">{c.prompt}</p><button className="btn small !px-2" aria-label="Copy this prompt" onClick={() => copy(i)}>{copied === i ? <Check size={15} /> : <Copy size={15} />}</button></div></details></li>)}</ol></section>
       <section className="card h-fit"><h2 className="mb-3 !text-xl">Final check</h2><Bar label="Project progress" value={n / CHECKS.length} color="var(--good)" /><p className="mt-2 mb-4 text-sm text-soft">{n} of {CHECKS.length} parts found in your code</p>{TESTS.map((t) => <label key={t} className="flex min-h-10 items-center gap-2"><input type="checkbox" checked={done.includes(t)} onChange={() => setDone(done.includes(t) ? done.filter((x) => x !== t) : [...done, t])} />{t}</label>)}
         <label className="mt-3 block font-semibold" htmlFor="project-why">In a sentence: which tag makes a link, and what goes inside href?<textarea id="project-why" className="field mt-2 font-normal" rows={2} value={why} onChange={(e) => setWhy(e.target.value)} /></label>{why.length > 8 && !/(<\s*a\b|\ba\b[^.]*\btag|\banchor|tag[^.]*\ba\b)/i.test(why) && <p className="mt-1 text-sm text-bad">Look at your link in the editor. Which letter comes straight after the &lt; ?</p>}{why.length > 8 && !/address|url|link|where|https?|website|page/i.test(why) && <p className="mt-1 text-sm text-bad">Say what href holds. Where does the link lead?</p>}

@@ -32,6 +32,8 @@
   p { text-wrap: pretty }
   button { cursor: pointer; text-align: inherit } button:disabled { cursor: not-allowed }
   :focus-visible { outline: 3px solid var(--clay); outline-offset: 2px; border-radius: 6px }
+  /* No joined symbols: a learner must see === and => exactly as they are typed */
+  code, pre, kbd, .term, .font-mono, .cm-editor { font-variant-ligatures: none }
   code, pre, kbd { font-family: var(--font-mono); font-size: .9em }
   code { overflow-wrap: anywhere }
   a.link { color: var(--clay); text-decoration: underline; text-underline-offset: 3px }

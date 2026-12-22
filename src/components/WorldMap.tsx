@@ -21,4 +21,4 @@ export function WorldMap({ here }: { here?: string }) {
   </div>
 }
 /** The welcome picture: the island filling its panel, with nothing to press. */
-export const Vista = () => <svg viewBox="0 0 1000 600" preserveAspectRatio="xMinYMid slice" className="h-full w-full" aria-hidden><rect x="-500" y="-500" width="2000" height="1600" fill="var(--sea)" />{LANDS}<path d={TRAILS.open[0] + TRAILS.open[1] + TRAILS.open[2]} fill="none" stroke="#8a6a3c" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 11" />{REGIONS.map((r) => <g key={r.id} transform={`translate(${r.x * 10} ${r.y * 6})`}><Landmark id={r.id} /></g>)}</svg>
+export const Vista = () => <svg viewBox="0 0 1000 600" preserveAspectRatio="xMinYMid slice" className="h-full w-full" aria-hidden><rect x="-500" y="-500" width="2000" height="1600" fill="var(--sea)" />{LANDS}<path d={TRAILS.open.join('')} fill="none" stroke="#8a6a3c" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 11" />{REGIONS.map((r) => <g key={r.id} transform={`translate(${r.x * 10} ${r.y * 6})`}><Landmark id={r.id} /></g>)}</svg>

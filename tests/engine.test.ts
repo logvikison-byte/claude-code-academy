@@ -4,7 +4,6 @@ import { hubCreateRepo, hubMergePr, hubOpenPr, ignored, hasMarkers } from '../sr
 import { scorePrompt } from '../src/engine/prompt'
 import { BOSS_SPEC, PROMPTS, WEBSITE_SPEC } from '../src/content/prompts'
 import { GIT_QUESTS, TERMINAL_MISSIONS } from '../src/content/missions'
-import { LESSONS } from '../src/content/village'
 import { check, shuffle } from '../src/engine/answers'
 import { ClaudeSim } from '../src/engine/claudeSim'
 import * as P from '../src/engine/progress'
@@ -75,7 +74,7 @@ describe('prompt checker', () => {
 })
 
 describe('content', () => {
-  const all = LESSONS.flatMap((l) => l.exercises)
+  const all = ALL_LESSONS.flatMap((l) => l.exercises)
   it('has unique ids and complete answers', () => {
     expect(new Set(all.map((e) => e.id)).size).toBe(all.length)
     for (const e of all) {
@@ -86,7 +85,7 @@ describe('content', () => {
       if (e.type === 'session') { const c = new ClaudeSim(); e.setup?.(c); expect(e.goals.some((g) => g.check(c))).toBe(false) }
     }
   })
-  it('explains every term it uses', () => { const known = new Set(GLOSSARY.map((g) => g.term)); for (const t of LESSONS.flatMap((l) => l.cards.flatMap((c) => c.terms ?? []))) expect(known, t).toContain(t) })
+  it('explains every term it uses', () => { const known = new Set(GLOSSARY.map((g) => g.term)); for (const t of ALL_LESSONS.flatMap((l) => l.cards.flatMap((c) => c.terms ?? []))) expect(known, t).toContain(t) })
   it('checks answers', () => { const o = all.find((e) => e.type === 'order')!; const n = o.type === 'order' ? o.items.length : 0; expect(check(o, [...Array(n).keys()]).right).toBe(true); expect(check(o, shuffle(n, o.id)).right).toBe(false); const f = all.find((e) => e.type === 'fill')!; expect(check(f, ['site', ' images ']).right).toBe(true); expect(check(f, ['site', 'image']).wrong).toEqual([1]); expect(check(f, null).right).toBe(false) })
   it('session exercises can be finished', () => {
     const c = new ClaudeSim(); c.cycle(); c.cycle(); expect(c.mode).toBe('plan'); c.send('fix the menu'); expect(c.edited).toBe(false); c.answer(0); expect(c.edited).toBe(false); c.answer(0); expect(c.edited).toBe(true); c.send('run the test'); c.answer(0); expect(c.tested).toBe(true)
@@ -127,4 +126,76 @@ describe('first branch name', () => {
     expect(r.branches.main).toBeTruthy()
     expect(r.branches.master).toBeUndefined()
   })
+})
+
+// @ts-expect-error jsdom ships without type information
+import * as jsdom from 'jsdom'
+import { ALL_LESSONS } from '../src/content/lessons'
+import { CASES } from '../src/content/detective'
+import { applyEdits, BUGS, TANGLE } from '../src/content/bugs'
+import { KITS, OWN, testsUpTo, versionsUpTo } from '../src/content/features'
+import { ACHIEVEMENTS, BUILDER } from '../src/content/world'
+import { HATS } from '../src/components/Avatar'
+import { pageFor } from '../src/engine/runner'
+import type { AppTest, Program, Run } from '../src/engine/runner'
+
+/** Runs the same page the app would put in its sandboxed frame. */
+const runPage = (program: Program, tests: AppTest[] = []) => new Promise<Run>((done, no) => {
+  const { JSDOM } = jsdom, dom = new JSDOM(pageFor(program, 'x', tests), { runScripts: 'dangerously', pretendToBeVisual: true })
+  const t = setTimeout(() => no(new Error('no answer')), 3000)
+  dom.window.addEventListener('message', (e: MessageEvent) => { if (e.data?.academy === 'x') { clearTimeout(t); done(e.data); dom.window.close() } })
+})
+const app = async (html: string, tests: AppTest[]) => (await Promise.all(tests.map((t) => runPage({ html }, [t])))).map((r) => ({ ...r.results[0], problem: r.problem }))
+const lineCount = (files: Record<string, string>, e: { file: string; has: string }) => (files[e.file] ?? '').split('\n').filter((l) => l.includes(e.has)).length
+
+describe('project builder: detective cases', () => {
+  for (const c of CASES) it(`${c.id}: every clue points at exactly one line`, () => {
+    expect(Object.keys(c.about).sort()).toEqual(Object.keys(c.files).sort())
+    for (const q of c.clues) {
+      if (q.type === 'path') { for (const f of q.answer) expect(c.files[f], f).toBeTruthy(); continue }
+      expect(lineCount(c.files, q.answer), q.ask).toBe(1)
+      const right = c.files[q.answer.file].split('\n').find((l) => l.includes(q.answer.has))!
+      for (const n of q.near) { expect(lineCount(c.files, n), n.has).toBeGreaterThan(0); expect(n.file === q.answer.file && right.includes(n.has), n.has).toBe(false) }
+    }
+  })
+})
+describe('project builder: bugs really behave as described', () => {
+  for (const b of BUGS) it(b.id, async () => {
+    for (const s of b.spots) expect(lineCount(b.files, s.answer), s.ask).toBe(1)
+    const start = await runPage({ scripts: b.files }); expect(start.problem).toBe(''); expect(start.results.some((r) => !r.ok)).toBe(true)
+    for (const o of b.offers) {
+      const f = applyEdits(b.files, o.edits), r = await runPage({ scripts: b.extra ? { ...f, 'extra.test.js': b.extra } : f }), green = r.results.every((x) => x.ok)
+      if (o.good) expect(green, o.title).toBe(true)
+      // A wrong fix must be caught by a red test, or by noticing that only the test changed.
+      else expect(green && !o.edits.every(([file]) => file.includes('.test.')), o.title).toBe(false)
+    }
+    expect(b.offers.filter((o) => o.good)).toHaveLength(1)
+    if (b.print) { const r = await runPage({ scripts: applyEdits(b.files, [[b.print.file, b.print.after, b.print.after + b.print.code]]) }); expect(r.logs[0]).toMatch(/^day 1/) }
+  })
+})
+describe('project builder: features', () => {
+  for (const k of KITS) it(`${k.id}: good versions pass, weak and slipped versions fail`, async () => {
+    expect((await app(k.build({}), k.base)).every((r) => r.ok && !r.problem)).toBe(true)
+    for (const [i, f] of k.features.entries()) {
+      const before = versionsUpTo(k, i), tests = testsUpTo(k, i + 1)
+      expect((await app(k.build(before), f.tests)).some((r) => !r.ok), `${f.id} is not already there`).toBe(true)
+      const good = await app(k.build({ ...before, [f.id]: 'good' }), tests); expect(good.filter((r) => !r.ok || r.problem), f.id).toEqual([])
+      expect((await app(k.build({ ...before, [f.id]: 'weak' }), tests)).some((r) => !r.ok), `${f.id} weak`).toBe(true)
+      if (f.slip) { expect((await app(k.build({ ...before, [f.id]: 'slip' }), tests)).some((r) => !r.ok), `${f.id} slip`).toBe(true); expect(f.slip.tell.test('it does not work, please fix')).toBe(false) }
+    }
+  })
+  it('spots a personal version', () => { const k = KITS.find((x) => x.own)!, html = k.build(versionsUpTo(k, 9)), look = (s: string) => { const d = new DOMParser().parseFromString(s, 'text/html'); return OWN.map((o) => o.test(d)) }; expect(look(html)).toEqual([false, false]); expect(look(html.replace('<h1>Task list', '<h1>Garden jobs').replace('#fdf3e3', '#e8f1e0'))).toEqual([true, true]) })
+  it('survives broken learner code and keeps it out of the app', async () => { const r = await runPage({ html: '<h1>x</h1><script>let = oops(</script>' }, [{ name: 't', code: 'expect(text("h1")).toBe("x")' }]); expect(r.problem).toBeTruthy(); expect(r.results[0].ok).toBe(true); const page = pageFor({ html: 'x', scripts: { 'a.js': '</script><b>' } }); expect(page).not.toContain('</script><b>'); expect(page).toContain("default-src 'none'") })
+})
+describe('project builder: the Tangle', () => {
+  const run = async (ids: string[]) => (await runPage({ scripts: applyEdits(applyEdits(TANGLE.files, [TANGLE.fix]), TANGLE.changes.filter((c) => ids.includes(c.id)).flatMap((c) => c.edits)) })).results.every((r) => r.ok)
+  it('has one red test and one honest way through', async () => {
+    for (const s of [...TANGLE.map, TANGLE.cause]) expect(lineCount(TANGLE.files, s.answer), s.ask).toBe(1)
+    const r = await runPage({ scripts: TANGLE.files }); expect(r.problem).toBe(''); expect(r.results.filter((x) => !x.ok).map((x) => x.error)).toEqual(['expected "Group ticket: 81.00" but received "Group ticket: 90.00"'])
+    expect(await run([])).toBe(true); expect(await run(['reduce', 'text'])).toBe(true); expect(await run(['boat'])).toBe(false); expect(await run(['boat', 'test'])).toBe(true) // green, and still wrong
+  })
+})
+describe('project builder: prompts and wiring', () => {
+  for (const [name, spec] of [...BUGS.map((b) => [b.id, b.spec] as const), ...KITS.flatMap((k) => k.features.map((f) => [f.id, f.spec] as const)), ['tangle', TANGLE.spec] as const]) it(`${name}: sample wins, vague loses`, () => { expect(scorePrompt(spec.sample, spec).total).toBeGreaterThanOrEqual(90); expect(scorePrompt('Please fix it and make it better for everyone.', spec).total).toBeLessThan(70); expect(scorePrompt('It is broken, can you make this work again?', spec).total).toBeLessThan(70) })
+  it('opens in order and has real hats and lessons', () => { const p = P.fresh(), r = regionById('builder')!; expect(regionState(p, r)).toBe('locked'); P.finish(p, 'pb-1', 3, 40, 'prompts'); P.finish(p, 'pb-2', 3, 40, 'prompts'); expect(regionState(p, r)).toBe('open'); expect(new Set(BUILDER.map((s) => s.id)).size).toBe(11); for (const a of ACHIEVEMENTS) if (a.hat) expect(HATS[a.hat], a.hat).toBeTruthy(); const ex = ALL_LESSONS.flatMap((l) => l.exercises); expect(new Set(ex.map((e) => e.id)).size).toBe(ex.length) })
 })

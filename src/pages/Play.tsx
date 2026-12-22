@@ -2,6 +2,9 @@ import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { RotateCcw, ShieldCheck, ShieldQuestion, ShieldX } from 'lucide-react'
+import { CASES } from '../content/detective'
+import { BUGS } from '../content/bugs'
+import { KITS } from '../content/features'
 import { GIT_QUESTS, missionById, TERMINAL_MISSIONS } from '../content/missions'
 import { PROMPTS } from '../content/prompts'
 import { PATROL } from '../content/patrol'
@@ -27,7 +30,7 @@ export function Gate({ id, children }: { id: string; children: ReactNode }) {
   const locked = regionState(getProgress(), at.region) === 'locked', to = locked ? { text: at.region.needs!.text, route: at.region.needs!.route } : { text: `Finish "${at.region.stops[at.i - 1].title}"`, route: at.region.stops[at.i - 1].route }
   return <div className="page"><Head title={at.stop.title} back={{ to: 'region-' + at.region.id, label: at.region.name }}>{to.text} first, and this opens.</Head><button className="btn main" onClick={() => go(to.route)}>Take me there</button></div>
 }
-function After({ id }: { id: string }) { const at = placeOf(id)!, n = at.region.stops[at.i + 1]; return <>{n && <button className="btn main" onClick={() => go(n.route)}>Next: {n.title}</button>}<button className={`btn ${n ? '' : 'main'}`} onClick={() => go('region-' + at.region.id)}>{at.region.name}</button></> }
+export function After({ id }: { id: string }) { const at = placeOf(id)!, n = at.region.stops[at.i + 1]; return <>{n && <button className="btn main" onClick={() => go(n.route)}>Next: {n.title}</button>}<button className={`btn ${n ? '' : 'main'}`} onClick={() => go('region-' + at.region.id)}>{at.region.name}</button></> }
 
 export function MissionPage({ id }: { id: string }) {
   const m = missionById(id)!, git = m.skill === 'git', tick = useTick()
@@ -92,7 +95,7 @@ export function PatrolPage() {
         : <><div className="mb-5 flex items-center gap-4"><div className="flex-1"><Bar label="Patrol progress" value={at / 10} /></div><span className="text-sm">{score} right</span></div><Judge card={c} said={said} onSay={(a) => { setSaid(a); const g = judged(c, a); if (g) setScore(score + 1); sfx(g ? 'good' : 'bad') }} />{said && <div className={`mt-4 rounded-xl px-4 py-3 ${ok ? 'bg-goodwash' : 'bg-badwash'}`} role="status"><b>{ok ? 'Good call.' : 'Look again.'}</b> {c.why}</div>}{said && <button className="btn main mt-4" autoFocus onClick={next}>{at === 9 ? 'See result' : 'Next request'}</button>}</>}</div>
 }
 
-const GAMES = [['Permission Patrol', 'Decide what Claude may do.', 'patrol', ['patrol']], ['Repair the broken website', 'A story mission where your choices change the outcome.', 'mission-website', ['mission-website']], ['Terminal Master', 'Five missions in a pretend computer.', 'region-terminal', TERMINAL_MISSIONS.map((m) => m.id)], ['Prompt Battle', 'Beat vague monsters with clear requests.', 'region-arena', PROMPTS.map((c) => c.id)], ['GitHub Quest', 'Commit, push, branch, merge and undo.', 'region-fortress', GIT_QUESTS.map((m) => m.id)], ['The Vague Golem', 'A four-part boss battle.', 'boss-golem', ['boss-golem']]] as const
+const GAMES = [['Permission Patrol', 'Decide what Claude may do.', 'patrol', ['patrol']], ['Repair the broken website', 'A story mission where your choices change the outcome.', 'mission-website', ['mission-website']], ['Terminal Master', 'Five missions in a pretend computer.', 'region-terminal', TERMINAL_MISSIONS.map((m) => m.id)], ['Prompt Battle', 'Beat vague monsters with clear requests.', 'region-arena', PROMPTS.map((c) => c.id)], ['GitHub Quest', 'Commit, push, branch, merge and undo.', 'region-fortress', GIT_QUESTS.map((m) => m.id)], ['Code Detective', 'Find the line that proves it, in code you have never seen.', 'region-builder', CASES.map((c) => c.id)], ['Bug Hunter', 'Real code, real errors, and tempting wrong fixes.', 'region-builder', BUGS.map((b) => b.id)], ['Feature Builder', 'Grow small apps, one request at a time.', 'lab', KITS.map((k) => k.id)], ['The Vague Golem', 'A four-part boss battle.', 'boss-golem', ['boss-golem']], ['The Tangle', 'Old code, knotted into a boss.', 'boss-tangle', ['boss-tangle']]] as const
 export function GamesPage() {
   const p = useProgress()
   return <div className="page"><Head title="Game center">Replay anything for more stars. You only earn XP for doing better than before.</Head><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{GAMES.map(([name, about, route, ids]) => { const n = ids.filter((i) => p.activities[i]).length, stars = ids.reduce((a, i) => a + (p.activities[i]?.stars ?? 0), 0), where = placeOf(ids[0])!, Icon = KIND[where.stop.kind][1], open = ids.some((i) => { const w = placeOf(i)!; return stopOpen(p, w.region, w.i) }); return <section key={name} className="card flex flex-col"><span className="mb-3 grid size-11 place-items-center rounded-xl text-white" style={{ background: where.region.color }}><Icon size={22} /></span><h2 className="!text-xl">{name}</h2><p className="mt-1 flex-1 text-soft">{about}</p><p className="mt-3 text-sm">{ids.length > 1 ? `${n} of ${ids.length} won, ` : ''}{stars} of {ids.length * 3} stars</p><button className={`btn mt-3 ${open ? 'main' : ''}`} onClick={() => go(route)}>{open ? (n ? 'Play again' : 'Play') : 'See how to unlock'}</button></section> })}</div>{!nextStop(p) && REGIONS.length > 0 && <p className="mt-6 text-soft">You have cleared every game built so far.</p>}</div>

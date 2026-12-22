@@ -90,7 +90,7 @@ export interface Quest { id: string; text: string; need: number; of: keyof Day; 
 export const allQuests: Quest[] = [
   { id: 'lesson', text: 'Finish a lesson', need: 1, of: 'lessons', xp: 15 },
   { id: 'xp', text: 'Earn 40 XP', need: 40, of: 'xp', xp: 15 },
-  { id: 'mission', text: 'Complete a terminal or GitHub mission', need: 1, of: 'missions', xp: 15 },
+  { id: 'mission', text: 'Complete a mission or project', need: 1, of: 'missions', xp: 15 },
   { id: 'review', text: 'Answer 3 review cards correctly', need: 3, of: 'reviews', xp: 15 },
   { id: 'prompt', text: 'Win a prompt battle', need: 1, of: 'prompts', xp: 15 },
 ]

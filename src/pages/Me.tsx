@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Award, BookOpen, Check, Clock, Flame, Lock, Send, Sparkles } from 'lucide-react'
 import { ACHIEVEMENTS, REGIONS } from '../content/world'
-import { LESSONS, lessonById } from '../content/village'
+import { ALL_LESSONS as LESSONS, lessonById } from '../content/lessons'
 import { addDays, levelOf, streak, titleOf, today, weakConcepts } from '../engine/progress'
 import { answer, starters } from '../engine/tutor'
 import type { Reply } from '../engine/tutor'

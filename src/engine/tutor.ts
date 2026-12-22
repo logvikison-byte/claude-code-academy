@@ -1,6 +1,6 @@
 /** Offline tutor: looks up answers in the course's own glossary and lessons. It is a search, not an AI. */
 import { GLOSSARY } from '../content/glossary'
-import { LESSONS, lessonById } from '../content/village'
+import { ALL_LESSONS, lessonById } from '../content/lessons'
 import { nextStop } from '../content/world'
 import { weakConcepts } from './progress'
 import type { Progress } from './progress'
@@ -28,7 +28,7 @@ export function answer(q: string, p: Progress, route: string): Reply {
   for (const [re, r] of PAIRS) if (re.test(q)) return r
   const want = words(q), low = ` ${q.toLowerCase().replace(/[?!,"]/g, ' ').replace(/\s+/g, ' ')} `
   const terms = GLOSSARY.map((g) => { let s = 0; for (const n of [g.term, ...(g.also ?? [])].map((x) => x.toLowerCase())) if (low.includes(` ${n} `) || low.includes(` ${n}s `)) s = Math.max(s, 10 + n.length); if (!s) { const t = words(g.term); s = t.filter((x) => want.includes(x)).length / t.length * 4 } return { g, s } }).filter((x) => x.s >= 4).sort((a, b) => b.s - a.s)
-  const cards = LESSONS.flatMap((l) => l.cards.map((c) => { const t = new Set(words(c.title + ' ' + c.body.join(' '))), title = words(c.title + ' ' + l.title); return { l, c, s: want.reduce((a, w) => a + (t.has(w) ? 1 : 0) + (title.includes(w) ? 1 : 0), 0) + (here === l ? .5 : 0) } })).sort((a, b) => b.s - a.s)
+  const cards = ALL_LESSONS.flatMap((l) => l.cards.map((c) => { const t = new Set(words(c.title + ' ' + c.body.join(' '))), title = words(c.title + ' ' + l.title); return { l, c, s: want.reduce((a, w) => a + (t.has(w) ? 1 : 0) + (title.includes(w) ? 1 : 0), 0) + (here === l ? .5 : 0) } })).sort((a, b) => b.s - a.s)
   if (terms.length) { const g = terms[0].g, other = terms.find((x) => x.g !== g && x.s >= 12)?.g, less = cards[0].s >= 3 ? cards[0].l : g.lesson ? lessonById(g.lesson) : undefined; return { text: [`${g.term}: ${g.plain}`, ...(g.like ? [g.like] : []), ...(other ? [`${other.term}: ${other.plain}`] : [])], links: less ? [{ label: `Lesson: ${less.title}`, route: 'lesson-' + less.id }] : undefined } }
   if (want.length && cards[0].s >= 2) return { text: [`From "${cards[0].l.title}":`, ...cards[0].c.body], links: [{ label: `Open the lesson`, route: 'lesson-' + cards[0].l.id }] }
   return { text: ['I could not find that in the course. I am a search over the lessons, not a live AI, so I only know what is written here.', 'Try a single term, such as "branch" or "permission mode". For anything else, the official docs are at code.claude.com/docs.'], ask: ['What is a repository?', 'What should I do next?'] }

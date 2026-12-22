@@ -12,7 +12,7 @@ export type Exercise = Base & (
   | { type: 'terminal'; setup: (s: Sandbox) => void; goals: Goal<Sandbox>[] }
   | { type: 'session'; setup?: (s: ClaudeSim) => void; goals: Goal<ClaudeSim>[] }
 )
-export type VisualId = 'chat-vs-code' | 'loop' | 'reach' | 'paths' | 'terminal' | 'install' | 'interface' | 'context' | 'modes' | 'cycle'
+export type VisualId = 'chat-vs-code' | 'loop' | 'reach' | 'paths' | 'terminal' | 'install' | 'interface' | 'context' | 'modes' | 'cycle' | 'project-map' | 'error-parts' | 'green-loop'
 export interface Lesson {
   id: string; title: string; minutes: number; intro: string
   cards: { title: string; body: string[]; visual?: VisualId; terms?: string[] }[]

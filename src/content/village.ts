@@ -232,5 +232,3 @@ export const LESSONS: Lesson[] = [
     recap: 'Describe, guide, review, verify, save.',
   },
 ]
-export const lessonById = (id: string) => LESSONS.find((l) => l.id === id)
-export const EXERCISES = Object.fromEntries(LESSONS.flatMap((l) => l.exercises.map((e) => [e.id, { ex: e, lesson: l }])))
